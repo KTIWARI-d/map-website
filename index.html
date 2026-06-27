@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MAP — Migration Assurance Platform</title>
+<meta name="description" content="MAP reconciles source against target down to the row, then issues a cryptographically signed evidence bundle. Same inputs, same hash — verifiable by your auditor. No AI in the verdict path." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0F1A'/%3E%3Cpath d='M9 17.5l4 4 10-11' fill='none' stroke='%232BD4A0' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+<style>
+  /* ============ TOKENS ============ */
+  :root{
+    --font-display:'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+    --font-sans:'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-mono:'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+    --ink:#0B1020;
+    --ink-2:#39425A;
+    --ink-3:#6A7388;
+    --paper:#F5F6F9;
+    --vellum:#FFFFFF;
+    --line:#E3E6EE;
+    --line-2:#EDEFF4;
+
+    --green:#0E7A53;
+    --green-600:#0B6344;
+    --green-glow:#2BD4A0;
+    --green-soft:#E7F4EE;
+
+    --carbon:#0B0F1A;
+    --carbon-2:#0E1424;
+    --carbon-line:#1C2740;
+    --carbon-line-2:#141C30;
+    --carbon-text:#C7D0E0;
+    --carbon-muted:#6E7C97;
+
+    --r:14px;
+    --r-sm:10px;
+    --r-lg:20px;
+    --r-pill:999px;
+
+    --shadow-card:0 1px 2px rgba(11,16,32,.05), 0 14px 30px -20px rgba(11,16,32,.22);
+    --shadow-panel:0 2px 4px rgba(11,16,32,.10), 0 40px 90px -36px rgba(8,12,24,.55);
+
+    --wrap:1160px;
+    --pad-y:clamp(72px, 9vw, 132px);
+  }
+
+  /* ============ RESET ============ */
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  @media (prefers-reduced-motion: no-preference){ html{scroll-behavior:smooth} }
+  body{
+    font-family:var(--font-sans);
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.6;
+    font-size:17px;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    overflow-x:hidden;
+  }
+  a{color:inherit;text-decoration:none}
+  ::selection{background:var(--green-soft);color:var(--green-600)}
+  :focus-visible{outline:2px solid var(--green);outline-offset:3px;border-radius:4px}
+
+  .wrap{max-width:var(--wrap);margin-inline:auto;padding-inline:24px}
+
+  /* ============ TYPE PRIMITIVES ============ */
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:12px;
+    font-weight:500;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--green);
+    display:inline-flex;
+    align-items:center;
+    gap:9px;
+  }
+  .eyebrow::before{
+    content:"";width:18px;height:1px;background:var(--green);opacity:.55;display:inline-block;
+  }
+  h1,h2,h3{font-family:var(--font-display);font-weight:600;letter-spacing:-.02em;color:var(--ink);line-height:1.06}
+  .lede{color:var(--ink-2);font-size:clamp(17px,2vw,19px);max-width:54ch}
+
+  /* ============ NAV ============ */
+  .nav{
+    position:fixed;top:0;left:0;right:0;z-index:50;
+    height:66px;display:flex;align-items:center;
+    transition:background .25s ease, box-shadow .25s ease, border-color .25s ease;
+    border-bottom:1px solid transparent;
+  }
+  .nav.scrolled{
+    background:rgba(245,246,249,.82);
+    backdrop-filter:saturate(160%) blur(14px);
+    -webkit-backdrop-filter:saturate(160%) blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav .wrap{display:flex;align-items:center;justify-content:space-between;width:100%}
+  .brand{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:600;font-size:18px;letter-spacing:.04em}
+  .brand .mark{width:30px;height:30px;border-radius:9px;background:var(--carbon);display:grid;place-items:center;flex:none}
+  .brand .mark svg{width:18px;height:18px;display:block}
+  .nav-links{display:flex;align-items:center;gap:30px}
+  .nav-links a{font-size:14.5px;color:var(--ink-2);font-weight:500;transition:color .15s}
+  .nav-links a:hover{color:var(--ink)}
+  .btn{
+    font-family:var(--font-sans);font-weight:600;font-size:14.5px;
+    display:inline-flex;align-items:center;gap:8px;cursor:pointer;
+    border-radius:var(--r-pill);padding:10px 18px;border:1px solid transparent;
+    transition:transform .12s ease, background .15s ease, box-shadow .15s ease, border-color .15s;
+    white-space:nowrap;
+  }
+  .btn-primary{background:var(--ink);color:#fff}
+  .btn-primary:hover{background:#161d33;transform:translateY(-1px)}
+  .btn-ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+  .btn-ghost:hover{border-color:var(--ink-3);background:var(--vellum)}
+  .btn .arr{transition:transform .15s}
+  .btn:hover .arr{transform:translateX(3px)}
+  .nav-toggle{display:none;background:none;border:1px solid var(--line);border-radius:9px;width:40px;height:38px;cursor:pointer;align-items:center;justify-content:center}
+  .nav-toggle span{display:block;width:17px;height:1.6px;background:var(--ink);position:relative}
+  .nav-toggle span::before,.nav-toggle span::after{content:"";position:absolute;left:0;width:17px;height:1.6px;background:var(--ink)}
+  .nav-toggle span::before{top:-5px}.nav-toggle span::after{top:5px}
+
+  /* ============ HERO ============ */
+  .hero{padding-top:142px;padding-bottom:var(--pad-y);position:relative;overflow:hidden}
+  .hero::before{
+    content:"";position:absolute;inset:0;z-index:-1;
+    background:
+      radial-gradient(120% 80% at 88% -10%, rgba(14,122,83,.06), transparent 60%),
+      linear-gradient(180deg, #FAFBFC 0%, var(--paper) 60%);
+  }
+  .hero-grid{display:grid;grid-template-columns:1.02fr .98fr;gap:clamp(34px,5vw,70px);align-items:center}
+  .hero-copy h1{font-size:clamp(38px,5.4vw,62px);margin:20px 0 0}
+  .hero-copy h1 .accent{color:var(--green)}
+  .hero-copy .lede{margin-top:22px}
+  .hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+  .hero-meta{margin-top:30px;display:flex;flex-wrap:wrap;gap:8px 22px;font-family:var(--font-mono);font-size:12.5px;color:var(--ink-3);letter-spacing:.02em}
+  .hero-meta span{display:inline-flex;align-items:center;gap:7px}
+  .hero-meta span::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--green);opacity:.8}
+
+  /* ============ EVIDENCE PANEL (signature) ============ */
+  .panel{
+    background:linear-gradient(180deg, var(--carbon-2), var(--carbon));
+    border:1px solid var(--carbon-line);
+    border-radius:var(--r-lg);
+    box-shadow:var(--shadow-panel);
+    color:var(--carbon-text);
+    font-family:var(--font-mono);
+    overflow:hidden;
+  }
+  .panel-head{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:15px 18px;border-bottom:1px solid var(--carbon-line-2);
+    background:rgba(255,255,255,.012);
+  }
+  .panel-file{display:flex;align-items:center;gap:9px;font-size:13px;color:#E7ECF6}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--green-glow);box-shadow:0 0 0 4px rgba(43,212,160,.14)}
+  .chip-sig{
+    font-size:11px;letter-spacing:.06em;color:var(--green-glow);
+    border:1px solid rgba(43,212,160,.32);background:rgba(43,212,160,.08);
+    padding:4px 9px;border-radius:var(--r-pill);display:inline-flex;align-items:center;gap:6px;
+  }
+  .chip-sig svg{width:11px;height:11px}
+  .panel-body{padding:18px}
+  .recon{display:grid;grid-template-columns:1fr 1fr auto;gap:14px;align-items:start;padding-bottom:16px;border-bottom:1px dashed var(--carbon-line);}
+  .recon .k{font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--carbon-muted)}
+  .recon .v{font-size:18px;color:#EAF0FA;margin-top:5px;font-weight:500}
+  .recon .sub{font-size:11px;color:var(--carbon-muted);margin-top:4px}
+  .verdict{align-self:center}
+  .pass{
+    display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:500;
+    color:#0B0F1A;background:var(--green-glow);padding:7px 13px;border-radius:var(--r-pill);
+    box-shadow:0 0 24px -4px rgba(43,212,160,.5);
+  }
+  .pass svg{width:13px;height:13px}
+
+  .demo{margin-top:16px}
+  .demo .k{font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--carbon-muted);display:block;margin-bottom:7px}
+  .demo-input{
+    width:100%;font-family:var(--font-mono);font-size:12.5px;color:#DCE4F1;line-height:1.55;
+    background:#070B14;border:1px solid var(--carbon-line);border-radius:var(--r-sm);
+    padding:11px 12px;resize:vertical;min-height:62px;
+  }
+  .demo-input:focus{outline:none;border-color:rgba(43,212,160,.5);box-shadow:0 0 0 3px rgba(43,212,160,.1)}
+  .hash-wrap{margin-top:14px}
+  .hash{
+    font-size:13px;letter-spacing:.01em;color:var(--green-glow);word-break:break-all;line-height:1.55;
+    transition:opacity .18s ease, filter .18s ease;
+    min-height:1.55em;
+  }
+  .hash.computing{opacity:.32;filter:blur(2px)}
+  .demo-foot{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+  .rerun{
+    font-family:var(--font-mono);font-size:12px;letter-spacing:.04em;cursor:pointer;
+    color:#EAF0FA;background:rgba(255,255,255,.04);border:1px solid var(--carbon-line);
+    border-radius:var(--r-pill);padding:7px 14px;display:inline-flex;align-items:center;gap:7px;
+    transition:border-color .15s, background .15s;
+  }
+  .rerun:hover{border-color:rgba(43,212,160,.5);background:rgba(43,212,160,.07)}
+  .rerun svg{width:11px;height:11px}
+  .status{font-family:var(--font-mono);font-size:11.5px;color:var(--carbon-muted);display:inline-flex;align-items:center;gap:6px;transition:color .2s}
+  .status.match{color:var(--green-glow)}
+  .status.changed{color:#E3C56B}
+  .status .tick{width:6px;height:6px;border-radius:50%;background:currentColor}
+  .demo-note{font-family:var(--font-mono);font-size:10.5px;color:var(--carbon-muted);opacity:.8;margin-top:14px;line-height:1.5;border-top:1px solid var(--carbon-line-2);padding-top:12px}
+
+  /* ============ TRUSTBAR ============ */
+  .trustbar{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--vellum)}
+  .trustbar .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px;padding-block:22px}
+  .trustbar p{font-family:var(--font-mono);font-size:12px;letter-spacing:.04em;color:var(--ink-3);text-transform:uppercase}
+  .trust-items{display:flex;flex-wrap:wrap;gap:10px 26px}
+  .trust-items b{font-family:var(--font-mono);font-weight:500;font-size:13.5px;color:var(--ink-2);display:inline-flex;align-items:center;gap:8px}
+  .trust-items b svg{width:14px;height:14px;color:var(--green)}
+
+  /* ============ SECTION SHELL ============ */
+  .sec{padding-block:var(--pad-y)}
+  .sec-head{max-width:62ch}
+  .sec-head h2{font-size:clamp(28px,3.6vw,40px);margin:16px 0 0}
+  .sec-head p{margin-top:18px;color:var(--ink-2);font-size:clamp(16px,1.6vw,18px);max-width:56ch}
+  .alt{background:var(--vellum);border-block:1px solid var(--line)}
+
+  /* ============ PROBLEM ============ */
+  .problem-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(30px,5vw,64px);align-items:center;margin-top:8px}
+  .compare{display:grid;gap:14px}
+  .compare-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .cmp{border:1px solid var(--line);border-radius:var(--r);padding:20px;background:var(--vellum)}
+  .cmp.bad{background:var(--paper)}
+  .cmp .tag{font-family:var(--font-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;display:inline-flex;align-items:center;gap:7px}
+  .cmp.bad .tag{color:var(--ink-3)}
+  .cmp.good .tag{color:var(--green)}
+  .cmp .tag svg{width:13px;height:13px}
+  .cmp h4{font-family:var(--font-display);font-weight:600;font-size:16px;margin:11px 0 6px;letter-spacing:-.01em}
+  .cmp p{font-size:14px;color:var(--ink-2);line-height:1.55}
+
+  /* ============ EVIDENCE ANATOMY (cards) ============ */
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:48px}
+  .card{
+    background:var(--vellum);border:1px solid var(--line);border-radius:var(--r);padding:26px 24px;
+    box-shadow:var(--shadow-card);transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+  }
+  .card:hover{transform:translateY(-3px);border-color:#CFD6E4;box-shadow:0 1px 2px rgba(11,16,32,.05), 0 22px 44px -24px rgba(11,16,32,.28)}
+  .card .ico{width:40px;height:40px;border-radius:11px;background:var(--green-soft);display:grid;place-items:center;color:var(--green);margin-bottom:18px}
+  .card .ico svg{width:21px;height:21px}
+  .card h3{font-size:18px;margin-bottom:9px;letter-spacing:-.01em}
+  .card p{font-size:14.5px;color:var(--ink-2);line-height:1.55}
+
+  /* ============ HOW IT WORKS (sequence) ============ */
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:48px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--vellum)}
+  .step{padding:28px 24px;border-right:1px solid var(--line);position:relative}
+  .step:last-child{border-right:none}
+  .step .num{font-family:var(--font-mono);font-size:12px;color:var(--green);letter-spacing:.08em}
+  .step h3{font-size:17px;margin:14px 0 9px;letter-spacing:-.01em}
+  .step p{font-size:13.5px;color:var(--ink-2);line-height:1.5}
+  .step .flow{position:absolute;top:33px;right:-7px;width:14px;height:14px;color:var(--ink-3);z-index:2;background:var(--vellum)}
+  .step:last-child .flow{display:none}
+
+  /* ============ DETERMINISM (split) ============ */
+  .det-grid{display:grid;grid-template-columns:.95fr 1.05fr;gap:clamp(34px,5vw,64px);align-items:center;margin-top:8px}
+  .det-list{margin-top:28px;display:grid;gap:2px}
+  .det-list .item{display:flex;gap:14px;padding:16px 0;border-top:1px solid var(--line)}
+  .det-list .item:last-child{border-bottom:1px solid var(--line)}
+  .det-list .item svg{width:18px;height:18px;color:var(--green);flex:none;margin-top:3px}
+  .det-list .item b{font-family:var(--font-display);font-weight:600;font-size:15.5px;display:block;margin-bottom:3px;letter-spacing:-.01em}
+  .det-list .item span{font-size:14px;color:var(--ink-2)}
+  .det-visual{
+    background:linear-gradient(180deg,var(--carbon-2),var(--carbon));border:1px solid var(--carbon-line);
+    border-radius:var(--r-lg);padding:26px;font-family:var(--font-mono);color:var(--carbon-text);box-shadow:var(--shadow-panel)
+  }
+  .det-visual .vk{font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--carbon-muted);margin-bottom:6px}
+  .det-line{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--carbon-line-2)}
+  .det-line:last-child{border-bottom:none}
+  .det-line .run{font-size:12px;color:var(--carbon-muted);width:64px;flex:none}
+  .det-line .h{font-size:12.5px;color:#DCE4F1;word-break:break-all;flex:1}
+  .det-line .ok{font-size:11px;color:var(--green-glow);display:inline-flex;align-items:center;gap:6px;flex:none}
+  .det-line .ok svg{width:12px;height:12px}
+  .det-foot{margin-top:18px;font-size:11px;color:var(--carbon-muted);line-height:1.5}
+  .det-foot b{color:var(--green-glow);font-weight:500}
+
+  /* ============ SCALE STAT STRIP ============ */
+  .scale-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:48px}
+  .stat{background:var(--vellum);border:1px solid var(--line);border-radius:var(--r);padding:28px 24px}
+  .stat .n{font-family:var(--font-display);font-weight:600;font-size:clamp(28px,3.4vw,38px);letter-spacing:-.02em;color:var(--ink)}
+  .stat .n em{font-style:normal;color:var(--green)}
+  .stat .l{font-size:14px;color:var(--ink-2);margin-top:8px}
+
+  /* ============ CONNECTORS ============ */
+  .conn-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:44px}
+  .conn{
+    display:flex;align-items:center;gap:14px;background:var(--vellum);border:1px solid var(--line);
+    border-radius:var(--r);padding:18px 20px;transition:border-color .15s, transform .15s;
+  }
+  .conn:hover{border-color:#CFD6E4;transform:translateY(-2px)}
+  .conn .badge{width:38px;height:38px;border-radius:10px;background:var(--paper);border:1px solid var(--line);display:grid;place-items:center;font-family:var(--font-mono);font-size:13px;font-weight:500;color:var(--ink-2);flex:none}
+  .conn b{font-family:var(--font-display);font-weight:600;font-size:15px;letter-spacing:-.01em;display:block}
+  .conn span{font-family:var(--font-mono);font-size:11.5px;color:var(--ink-3)}
+  .conn-note{margin-top:24px;font-size:14px;color:var(--ink-2);max-width:60ch}
+  .conn-note code{font-family:var(--font-mono);font-size:13px;background:var(--green-soft);color:var(--green-600);padding:1px 6px;border-radius:5px}
+
+  /* ============ SECURITY GRID ============ */
+  .sec-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:48px}
+  .feat{padding:22px 22px;border:1px solid var(--line);border-radius:var(--r);background:var(--vellum)}
+  .feat svg{width:20px;height:20px;color:var(--green);margin-bottom:14px}
+  .feat b{font-family:var(--font-display);font-weight:600;font-size:15.5px;letter-spacing:-.01em;display:block;margin-bottom:6px}
+  .feat p{font-size:13.5px;color:var(--ink-2);line-height:1.5}
+  .packs{
+    margin-top:24px;display:flex;flex-wrap:wrap;align-items:center;gap:14px;
+    padding:20px 24px;border:1px dashed var(--line);border-radius:var(--r);background:var(--paper)
+  }
+  .packs p{font-family:var(--font-mono);font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}
+  .packs .pset{display:flex;flex-wrap:wrap;gap:10px}
+  .packs .pset b{font-family:var(--font-mono);font-weight:500;font-size:13px;color:var(--green-600);background:var(--green-soft);padding:5px 11px;border-radius:var(--r-pill)}
+
+  /* ============ TRUST CENTER ============ */
+  .trust-card{
+    margin-top:8px;display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(30px,5vw,56px);align-items:center;
+    background:linear-gradient(180deg,var(--carbon-2),var(--carbon));border:1px solid var(--carbon-line);
+    border-radius:var(--r-lg);padding:clamp(28px,4vw,48px);box-shadow:var(--shadow-panel);color:var(--carbon-text)
+  }
+  .trust-card .eyebrow{color:var(--green-glow)}
+  .trust-card .eyebrow::before{background:var(--green-glow)}
+  .trust-card h2{color:#F2F5FA;font-size:clamp(26px,3.2vw,36px);margin-top:16px}
+  .trust-card p{color:var(--carbon-text);margin-top:18px;font-size:16px;opacity:.92}
+  .trust-actions{margin-top:26px;display:flex;flex-wrap:wrap;gap:12px}
+  .btn-glow{background:var(--green-glow);color:#06281D}
+  .btn-glow:hover{background:#43e0b3;transform:translateY(-1px)}
+  .btn-line-d{background:transparent;color:#EAF0FA;border-color:var(--carbon-line)}
+  .btn-line-d:hover{border-color:rgba(43,212,160,.5)}
+  .verify-card{font-family:var(--font-mono);background:#070B14;border:1px solid var(--carbon-line);border-radius:var(--r);padding:20px;font-size:12.5px}
+  .vrow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--carbon-line-2)}
+  .vrow:last-child{border-bottom:none}
+  .vrow .lbl{color:var(--carbon-muted)}
+  .vrow .val{color:#DCE4F1}
+  .vrow .val.ok{color:var(--green-glow);display:inline-flex;align-items:center;gap:6px}
+  .vrow .val.ok svg{width:12px;height:12px}
+
+  /* ============ CTA ============ */
+  .cta{padding-block:var(--pad-y);text-align:center}
+  .cta .eyebrow{justify-content:center}
+  .cta .eyebrow::before{display:none}
+  .cta h2{font-size:clamp(30px,4.2vw,48px);margin:18px auto 0;max-width:16ch}
+  .cta p{margin:20px auto 0;max-width:50ch;color:var(--ink-2);font-size:18px}
+  .cta-actions{margin-top:32px;display:flex;justify-content:center;flex-wrap:wrap;gap:12px}
+  .cta-fine{margin-top:20px;font-family:var(--font-mono);font-size:12px;color:var(--ink-3);letter-spacing:.02em}
+
+  /* ============ FOOTER ============ */
+  footer{border-top:1px solid var(--line);padding-block:40px;background:var(--vellum)}
+  footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:22px;align-items:flex-start}
+  .foot-brand{max-width:34ch}
+  .foot-brand .brand{margin-bottom:12px}
+  .foot-brand p{font-size:13.5px;color:var(--ink-3);line-height:1.55}
+  .foot-mono{font-family:var(--font-mono);font-size:12px;color:var(--ink-3);letter-spacing:.03em;line-height:2}
+  .foot-mono a:hover{color:var(--green-600)}
+  .foot-bottom{width:100%;border-top:1px solid var(--line-2);margin-top:18px;padding-top:18px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
+  .foot-bottom small{font-family:var(--font-mono);font-size:11.5px;color:var(--ink-3);letter-spacing:.02em}
+
+  /* ============ REVEAL ============ */
+  [data-reveal]{opacity:0;transform:translateY(18px);transition:opacity .6s cubic-bezier(.2,.7,.2,1), transform .6s cubic-bezier(.2,.7,.2,1)}
+  [data-reveal].in{opacity:1;transform:none}
+  @media (prefers-reduced-motion: reduce){
+    [data-reveal]{opacity:1;transform:none;transition:none}
+    *{scroll-behavior:auto !important}
+  }
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width:960px){
+    .hero-grid{grid-template-columns:1fr}
+    .problem-grid,.det-grid,.trust-card{grid-template-columns:1fr}
+    .grid-3,.scale-grid,.conn-grid,.sec-grid{grid-template-columns:1fr 1fr}
+    .steps{grid-template-columns:1fr 1fr}
+    .step{border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+    .step:nth-child(2n){border-right:none}
+    .step:nth-last-child(-n+2){border-bottom:none}
+    .step .flow{display:none}
+  }
+  @media (max-width:720px){
+    body{font-size:16px}
+    .nav-links{
+      position:fixed;top:66px;left:0;right:0;flex-direction:column;align-items:stretch;gap:0;
+      background:var(--vellum);border-bottom:1px solid var(--line);padding:8px 0;
+      transform:translateY(-12px);opacity:0;pointer-events:none;transition:.2s ease;
+    }
+    .nav-links.open{transform:none;opacity:1;pointer-events:auto}
+    .nav-links a{padding:13px 24px;border-top:1px solid var(--line-2);font-size:15px}
+    .nav-links .btn{display:none}
+    .nav-toggle{display:flex}
+    .recon{grid-template-columns:1fr 1fr}
+    .verdict{grid-column:1/-1;margin-top:4px}
+  }
+  @media (max-width:560px){
+    .grid-3,.scale-grid,.conn-grid,.sec-grid,.steps{grid-template-columns:1fr}
+    .step:nth-child(2n){border-right:1px solid var(--line)}
+    .step{border-right:1px solid var(--line)}
+    .compare-row{grid-template-columns:1fr}
+    .trustbar .wrap{flex-direction:column;align-items:flex-start}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ NAV ============ -->
+<nav class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="MAP home">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none"><path d="M9 17.5l4 4 10-11" stroke="#2BD4A0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      MAP
+    </a>
+    <div class="nav-links" id="navLinks">
+      <a href="#evidence">Evidence</a>
+      <a href="#how">How it works</a>
+      <a href="#determinism">Determinism</a>
+      <a href="#security">Security</a>
+      <a href="#trust">Trust Center</a>
+      <a class="btn btn-primary" href="#pilot">Request a pilot</a>
+    </div>
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false"><span></span></button>
+  </div>
+</nav>
+
+<span id="top"></span>
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div class="hero-copy" data-reveal>
+        <span class="eyebrow">Data migration assurance · BFSI</span>
+        <h1>Evidence your migration is correct. <span class="accent">Not a report you have to trust.</span></h1>
+        <p class="lede">MAP reconciles source against target down to the row, then issues a cryptographically signed evidence bundle. Same inputs, same hash — every time, on any machine — so an auditor can verify the result themselves. No AI in the verdict path.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#pilot">Request a pilot <span class="arr" aria-hidden="true">→</span></a>
+          <a class="btn btn-ghost" href="#trust">Verify a bundle</a>
+        </div>
+        <div class="hero-meta">
+          <span>Ed25519 signed</span>
+          <span>Billion-row scale</span>
+          <span>Reproducible by anyone</span>
+        </div>
+      </div>
+
+      <!-- SIGNATURE ELEMENT: live evidence bundle -->
+      <div class="panel" data-reveal aria-label="Example evidence bundle">
+        <div class="panel-head">
+          <div class="panel-file"><span class="dot" aria-hidden="true"></span> evidence.bundle</div>
+          <span class="chip-sig">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 2l7 3v6c0 4.4-3 8-7 11-4-3-7-6.6-7-11V5l7-3z" stroke="currentColor" stroke-width="1.6"/><path d="M9 12l2 2 4-4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Ed25519 · signed
+          </span>
+        </div>
+        <div class="panel-body">
+          <div class="recon">
+            <div>
+              <div class="k">Source</div>
+              <div class="v">1,284,003,118</div>
+              <div class="sub">oracle · prod_ledger</div>
+            </div>
+            <div>
+              <div class="k">Target</div>
+              <div class="v">1,284,003,118</div>
+              <div class="sub">snowflake · LEDGER</div>
+            </div>
+            <div class="verdict">
+              <div class="k" style="margin-bottom:6px">Verdict</div>
+              <span class="pass"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.2 4.2L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg> PASS</span>
+            </div>
+          </div>
+
+          <div class="demo">
+            <label class="k" for="demoInput">Run inputs</label>
+            <textarea class="demo-input" id="demoInput" spellcheck="false" aria-label="Editable run inputs">dataset=prod_ledger; rows=1284003118; rules=v4; cutover=2026-06-21T18:30Z</textarea>
+            <div class="hash-wrap">
+              <span class="k">evidenceHash</span>
+              <div class="hash" id="hashOut">…</div>
+            </div>
+            <div class="demo-foot">
+              <button class="rerun" id="rerunBtn">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M4 12a8 8 0 0 1 13.7-5.7M20 12a8 8 0 0 1-13.7 5.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M17 3v4h-4M7 21v-4h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Run again
+              </button>
+              <span class="status" id="statusOut"><span class="tick"></span> ready</span>
+            </div>
+            <p class="demo-note">Illustration of the determinism principle: identical inputs reproduce an identical hash. Edit the field and the hash recomputes; run it again and it matches. The product hashes canonicalised rows — not this string.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ============ TRUSTBAR ============ -->
+<section class="trustbar">
+  <div class="wrap">
+    <p>Verifiable, not assertable</p>
+    <div class="trust-items">
+      <b><svg viewBox="0 0 24 24" fill="none"><path d="M12 2l7 3v6c0 4.4-3 8-7 11-4-3-7-6.6-7-11V5l7-3z" stroke="currentColor" stroke-width="1.6"/></svg> Cryptographic signature</b>
+      <b><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 12h8M8 16h8M8 8h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg> Hash-chained audit log</b>
+      <b><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> Deterministic verdict</b>
+      <b><svg viewBox="0 0 24 24" fill="none"><path d="M12 3l8 4v5c0 5-3.4 7.7-8 9-4.6-1.3-8-4-8-9V7l8-4z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="11" r="2" stroke="currentColor" stroke-width="1.6"/></svg> WORM storage</b>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROBLEM ============ -->
+<section class="sec" id="evidence">
+  <div class="wrap">
+    <div class="problem-grid">
+      <div class="sec-head" data-reveal>
+        <span class="eyebrow">The problem</span>
+        <h2>A passing report is not proof.</h2>
+        <p>When you move billions of rows from Oracle into a lakehouse or a cloud warehouse, someone has to assure the regulator that nothing was dropped, truncated, re-typed, or silently changed. Spot checks and reconciliation spreadsheets rely on sampling and on trusting whoever ran them. They can't be reproduced by an outside party — and they don't survive the moment an auditor says "show me."</p>
+      </div>
+      <div class="compare" data-reveal>
+        <div class="compare-row">
+          <div class="cmp bad">
+            <span class="tag"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M9 9l6 6M15 9l-6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg> The old way</span>
+            <h4>Sampling &amp; spreadsheets</h4>
+            <p>Row counts and a few sampled checks. Narrative, not evidence — and impossible to re-run identically.</p>
+          </div>
+          <div class="cmp bad">
+            <span class="tag"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M9 9l6 6M15 9l-6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg> Black-box tools</span>
+            <h4>"Trust the output"</h4>
+            <p>A green dashboard you can't inspect, with a model or sampling sitting between the data and the verdict.</p>
+          </div>
+        </div>
+        <div class="cmp good">
+          <span class="tag"><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> With MAP</span>
+          <h4>A signed bundle anyone can re-verify</h4>
+          <p>Every row reconciled and folded into one evidenceHash, signed with Ed25519. Hand it to your auditor; they re-check the signature, the hashes, and the verdict themselves — offline if they want to.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- evidence anatomy cards -->
+    <div class="sec-head" data-reveal style="margin-top:var(--pad-y)">
+      <span class="eyebrow">What you get</span>
+      <h2>Inside the evidence bundle</h2>
+      <p>One signed artifact that stands on its own. Self-describing, self-verifying, and identical for identical inputs.</p>
+    </div>
+    <div class="grid-3">
+      <div class="card" data-reveal>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>The verdict</h3>
+        <p>A deterministic PASS or FAIL with the exact counts behind it — matched, missing, extra, and differing rows.</p>
+      </div>
+      <div class="card" data-reveal>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div>
+        <h3>Row-level reconciliation</h3>
+        <p>Every difference located and classified against a 25-class corruption taxonomy — truncation, re-typing, encoding, and more.</p>
+      </div>
+      <div class="card" data-reveal>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none"><rect x="5" y="4" width="14" height="16" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M9 9h6M9 13h6M9 17h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+        <h3>The rules checked</h3>
+        <p>The full declarative rule set that produced the verdict, captured in a versioned rulesHash so the criteria are part of the record.</p>
+      </div>
+      <div class="card" data-reveal>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2l7 3v6c0 4.4-3 8-7 11-4-3-7-6.6-7-11V5l7-3z" stroke="currentColor" stroke-width="1.6"/><path d="M9 12l2 2 4-4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>The signature</h3>
+        <p>An Ed25519 signature over the whole bundle, so any later tampering breaks verification immediately.</p>
+      </div>
+      <div class="card" data-reveal>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none"><path d="M6 8h12M6 12h12M6 16h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="18" cy="16" r="1.4" fill="currentColor"/></svg></div>
+        <h3>The evidenceHash</h3>
+        <p>One fingerprint of the entire run, plus a byte-level artifactHash. Reproduce the run and the hash matches, bit for bit.</p>
+      </div>
+      <div class="card" data-reveal>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 12l2.2 2.2L16 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>The verifier</h3>
+        <p>A browser tool and an offline CLI that re-check everything without sending data back to MAP. Independent verification, built in.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HOW IT WORKS ============ -->
+<section class="sec alt" id="how">
+  <div class="wrap">
+    <div class="sec-head" data-reveal>
+      <span class="eyebrow">How it works</span>
+      <h2>Four steps to evidence.</h2>
+      <p>Point MAP at both ends, declare what "correct" means, and let it produce a record that holds up on its own.</p>
+    </div>
+    <div class="steps" data-reveal>
+      <div class="step">
+        <div class="num">01</div>
+        <h3>Connect</h3>
+        <p>Point MAP at source and target through envelope-encrypted connection profiles. Dialect quirks are handled so equal data reads as equal.</p>
+        <svg class="flow" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="step">
+        <div class="num">02</div>
+        <h3>Define rules</h3>
+        <p>Declarative checks: column compare, referential integrity, uniqueness, cardinality, per-row assertions, and aggregate bounds.</p>
+        <svg class="flow" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="step">
+        <div class="num">03</div>
+        <h3>Reconcile</h3>
+        <p>A streaming merge-join compares both sides in a single pass at billion-row scale, in constant memory, deterministic by construction.</p>
+        <svg class="flow" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="step">
+        <div class="num">04</div>
+        <h3>Verify</h3>
+        <p>Download the signed bundle to WORM storage. Anyone — your auditor included — can re-verify it, in the browser or offline.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DETERMINISM ============ -->
+<section class="sec" id="determinism">
+  <div class="wrap">
+    <div class="det-grid">
+      <div data-reveal>
+        <span class="eyebrow">Why it holds up</span>
+        <h2 style="font-size:clamp(28px,3.6vw,40px);margin-top:16px">Determinism is the moat.</h2>
+        <p class="lede" style="margin-top:18px">Anyone can diff two tables. The hard part is producing evidence an auditor will accept — which means the result has to be reproducible by someone who has no reason to trust you.</p>
+        <div class="det-list">
+          <div class="item">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div><b>Canonical by value</b><span>Every value is normalised the same way — binary types, UUID casing, CHAR padding — so equality never depends on how a database stored it.</span></div>
+          </div>
+          <div class="item">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div><b>Hashed the same way, every time</b><span>Rows are hashed and folded into one evidenceHash. Re-run with the same inputs and you get the same hash, bit for bit.</span></div>
+          </div>
+          <div class="item">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div><b>No model in the path</b><span>No sampling, no randomness, no AI sits between your data and the verdict. The result is math, not judgment.</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="det-visual" data-reveal>
+        <div class="vk">Same inputs, three independent runs</div>
+        <div class="det-line"><span class="run">run · ci</span><span class="h">7f3a9c…d21e</span><span class="ok"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.2 4.2L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+        <div class="det-line"><span class="run">run · vpc</span><span class="h">7f3a9c…d21e</span><span class="ok"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.2 4.2L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg> match</span></div>
+        <div class="det-line"><span class="run">run · auditor</span><span class="h">7f3a9c…d21e</span><span class="ok"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.2 4.2L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg> match</span></div>
+        <p class="det-foot">Partitioned, constant-memory execution carries a <b>proven hash-identity guarantee</b>: a partitioned run and a whole-table run produce the identical evidenceHash.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCALE ============ -->
+<section class="sec alt" id="scale">
+  <div class="wrap">
+    <div class="sec-head" data-reveal>
+      <span class="eyebrow">Built for scale</span>
+      <h2>Billions of rows. Constant memory.</h2>
+      <p>A streaming merge-join reconciler compares source and target in one pass, partitioned to run within fixed limits no matter how large the tables get.</p>
+    </div>
+    <div class="scale-grid">
+      <div class="stat" data-reveal>
+        <div class="n">10<em>⁹</em>+</div>
+        <div class="l">Rows reconciled in a single streaming pass.</div>
+      </div>
+      <div class="stat" data-reveal>
+        <div class="n">O<em>(1)</em></div>
+        <div class="l">Memory footprint — bounded regardless of table size.</div>
+      </div>
+      <div class="stat" data-reveal>
+        <div class="n">1<em> hash</em></div>
+        <div class="l">Identical for partitioned and whole-table runs, by proof.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CONNECTORS ============ -->
+<section class="sec" id="connectors">
+  <div class="wrap">
+    <div class="sec-head" data-reveal>
+      <span class="eyebrow">Connectors</span>
+      <h2>Reconcile across your stack.</h2>
+      <p>Compare any supported source against any supported target — the canonical layer makes them comparable on equal terms.</p>
+    </div>
+    <div class="conn-grid">
+      <div class="conn" data-reveal><span class="badge">OR</span><div><b>Oracle</b><span>source · target</span></div></div>
+      <div class="conn" data-reveal><span class="badge">MS</span><div><b>SQL Server</b><span>source · target</span></div></div>
+      <div class="conn" data-reveal><span class="badge">DB</span><div><b>Db2</b><span>source · target</span></div></div>
+      <div class="conn" data-reveal><span class="badge">PG</span><div><b>PostgreSQL</b><span>source · target</span></div></div>
+      <div class="conn" data-reveal><span class="badge">SF</span><div><b>Snowflake</b><span>source · target</span></div></div>
+      <div class="conn" data-reveal><span class="badge">DX</span><div><b>Databricks</b><span>source · target</span></div></div>
+      <div class="conn" data-reveal><span class="badge">BQ</span><div><b>BigQuery</b><span>source · target</span></div></div>
+      <div class="conn" data-reveal><span class="badge">RS</span><div><b>Amazon Redshift</b><span>source · target</span></div></div>
+      <div class="conn" data-reveal><span class="badge">IC</span><div><b>Iceberg · Trino</b><span>source · target</span></div></div>
+    </div>
+    <p class="conn-note" data-reveal>Dialect quirks are normalised before comparison — binary handling, <code>UUID</code> casing, <code>CHAR</code> padding — so data that is equal reads as equal, and schema drift is detected rather than silently passed over.</p>
+  </div>
+</section>
+
+<!-- ============ SECURITY ============ -->
+<section class="sec alt" id="security">
+  <div class="wrap">
+    <div class="sec-head" data-reveal>
+      <span class="eyebrow">Security &amp; governance</span>
+      <h2>Enterprise controls, by default.</h2>
+      <p>Built to drop into a regulated environment — in your own VPC or fully self-hosted — without bolting on governance afterward.</p>
+    </div>
+    <div class="sec-grid">
+      <div class="feat" data-reveal>
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 2l7 3v6c0 4.4-3 8-7 11-4-3-7-6.6-7-11V5l7-3z" stroke="currentColor" stroke-width="1.6"/></svg>
+        <b>Ed25519-signed evidence</b><p>Every bundle is signed; tampering breaks verification on the spot.</p>
+      </div>
+      <div class="feat" data-reveal>
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3l8 4v5c0 5-3.4 7.7-8 9-4.6-1.3-8-4-8-9V7l8-4z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="11" r="2" stroke="currentColor" stroke-width="1.6"/></svg>
+        <b>WORM evidence storage</b><p>Write-once, read-many. Records can't be quietly rewritten after the fact.</p>
+      </div>
+      <div class="feat" data-reveal>
+        <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 8h8M8 12h8M8 16h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <b>Hash-chained audit log</b><p>An immutable, linked history of every action — gaps and edits are detectable.</p>
+      </div>
+      <div class="feat" data-reveal>
+        <svg viewBox="0 0 24 24" fill="none"><path d="M15 7a3 3 0 1 0-6 0v3H7v8h10v-8h-2V7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        <b>SSO via SAML &amp; OIDC</b><p>Plug into your identity provider; no separate password store to manage.</p>
+      </div>
+      <div class="feat" data-reveal>
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="9" r="3" stroke="currentColor" stroke-width="1.6"/><path d="M4 19a5 5 0 0 1 10 0M16 7h4M16 11h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <b>Role-based access &amp; SCIM</b><p>Five roles, with SCIM 2.0 provisioning to add and remove people automatically.</p>
+      </div>
+      <div class="feat" data-reveal>
+        <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="10" width="16" height="10" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.6"/></svg>
+        <b>Envelope-encrypted profiles</b><p>Connection secrets are envelope-encrypted at rest, never stored in the clear.</p>
+      </div>
+      <div class="feat" data-reveal>
+        <svg viewBox="0 0 24 24" fill="none"><path d="M4 7l8-4 8 4-8 4-8-4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 12l8 4 8-4M4 17l8 4 8-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <b>Signed SBOM &amp; CI gating</b><p>A CycloneDX software bill of materials, with dependency audits gating every build.</p>
+      </div>
+      <div class="feat" data-reveal>
+        <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M3 9h18M8 18v2h8v-2" stroke="currentColor" stroke-width="1.6"/></svg>
+        <b>Your VPC or self-hosted</b><p>Deploy inside your own boundary; data never has to leave it.</p>
+      </div>
+      <div class="feat" data-reveal>
+        <svg viewBox="0 0 24 24" fill="none"><path d="M6 4h9l3 3v13H6z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 12l2 2 4-4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <b>Offline verification CLI</b><p>Re-check any bundle from the command line, with nothing sent back to MAP.</p>
+      </div>
+    </div>
+    <div class="packs" data-reveal>
+      <p>Compliance packs</p>
+      <div class="pset">
+        <b>SOX</b><b>Basel</b><b>RBI</b><b>SEBI</b><b>GDPR</b>
+      </div>
+      <span style="font-size:13px;color:var(--ink-3);margin-left:auto">Evidence mapped to each framework's control requirements.</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TRUST CENTER ============ -->
+<section class="sec" id="trust">
+  <div class="wrap">
+    <div class="trust-card" data-reveal>
+      <div>
+        <span class="eyebrow">Trust Center</span>
+        <h2>Verify any bundle. Even offline.</h2>
+        <p>Independent verification is the whole point. Drop an evidence bundle into the browser verifier or the offline CLI and it re-checks the signature, the hashes, and the verdict — without sending anything back to MAP. If it verifies on a machine that has never spoken to us, the evidence stands on its own.</p>
+        <div class="trust-actions">
+          <a class="btn btn-glow" href="#pilot">Request a pilot <span class="arr" aria-hidden="true">→</span></a>
+          <a class="btn btn-line-d" href="/trust">Open the verifier</a>
+        </div>
+      </div>
+      <div class="verify-card" aria-label="Verification result example">
+        <div class="vrow"><span class="lbl">signature</span><span class="val ok"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.2 4.2L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg> valid</span></div>
+        <div class="vrow"><span class="lbl">evidenceHash</span><span class="val ok"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.2 4.2L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg> matches</span></div>
+        <div class="vrow"><span class="lbl">rulesHash</span><span class="val ok"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.2 4.2L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg> matches</span></div>
+        <div class="vrow"><span class="lbl">verdict</span><span class="val">PASS</span></div>
+        <div class="vrow"><span class="lbl">verified</span><span class="val">offline · 0 calls</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CTA ============ -->
+<section class="cta" id="pilot">
+  <div class="wrap">
+    <span class="eyebrow">Pilots open</span>
+    <h2>Put MAP on a real migration.</h2>
+    <p>We're onboarding a small number of regulated institutions. If you're moving a regulated dataset and need evidence your auditor will accept, let's talk.</p>
+    <div class="cta-actions">
+      <a class="btn btn-primary" href="mailto:pilots@map.example?subject=MAP%20pilot%20enquiry">Request a pilot <span class="arr" aria-hidden="true">→</span></a>
+      <a class="btn btn-ghost" href="mailto:hello@map.example?subject=MAP%20enquiry">Talk to us</a>
+    </div>
+    <p class="cta-fine">pilots@map.example · replace with your address before publishing</p>
+  </div>
+</section>
+
+<!-- ============ FOOTER ============ -->
+<footer>
+  <div class="wrap">
+    <div class="foot-brand">
+      <a class="brand" href="#top">
+        <span class="mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M9 17.5l4 4 10-11" stroke="#2BD4A0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        MAP
+      </a>
+      <p>Migration Assurance Platform. Deterministic, cryptographically signed proof that your data migration is correct — verifiable by anyone, no AI in the verdict path.</p>
+    </div>
+    <div class="foot-mono">
+      <a href="#evidence" style="display:block">Evidence</a>
+      <a href="#how" style="display:block">How it works</a>
+      <a href="#determinism" style="display:block">Determinism</a>
+      <a href="#security" style="display:block">Security</a>
+      <a href="#trust" style="display:block">Trust Center</a>
+    </div>
+    <div class="foot-mono">
+      <a href="#pilot" style="display:block">Request a pilot</a>
+      <a href="/trust" style="display:block">Open the verifier</a>
+      <a href="mailto:hello@map.example" style="display:block">hello@map.example</a>
+    </div>
+    <div class="foot-bottom">
+      <small>© <span id="yr"></span> MAP — Migration Assurance Platform</small>
+      <small>Figures shown are illustrative. No customer data is displayed.</small>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* year */
+  document.getElementById('yr').textContent = new Date().getFullYear();
+
+  /* nav scrolled state */
+  var nav = document.getElementById('nav');
+  function onScroll(){ nav.classList.toggle('scrolled', window.scrollY > 8); }
+  onScroll(); window.addEventListener('scroll', onScroll, {passive:true});
+
+  /* mobile menu */
+  var toggle = document.getElementById('navToggle');
+  var links = document.getElementById('navLinks');
+  toggle.addEventListener('click', function(){
+    var open = links.classList.toggle('open');
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  links.addEventListener('click', function(e){
+    if(e.target.tagName === 'A'){ links.classList.remove('open'); toggle.setAttribute('aria-expanded','false'); }
+  });
+
+  /* reveal on scroll */
+  var reveals = document.querySelectorAll('[data-reveal]');
+  if(reduce || !('IntersectionObserver' in window)){
+    reveals.forEach(function(el){ el.classList.add('in'); });
+  } else {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+      });
+    }, {threshold:0.12, rootMargin:'0px 0px -8% 0px'});
+    reveals.forEach(function(el){ io.observe(el); });
+  }
+
+  /* ===== determinism demo: deterministic hash of the inputs ===== */
+  var input  = document.getElementById('demoInput');
+  var out    = document.getElementById('hashOut');
+  var status = document.getElementById('statusOut');
+  var rerun  = document.getElementById('rerunBtn');
+  var lastHash = null;
+  var timer = null;
+
+  /* deterministic JS fallback (FNV-1a based, expanded to 64 hex chars) */
+  function fallbackHash(str){
+    var h = [0x811c9dc5,0x1000193,0xcbf29ce4,0x84222325];
+    var hex = '';
+    for(var lane=0; lane<8; lane++){
+      var x = (0x811c9dc5 ^ (lane*0x9e3779b1)) >>> 0;
+      for(var i=0;i<str.length;i++){
+        x ^= str.charCodeAt(i) + lane;
+        x = Math.imul(x, 0x01000193) >>> 0;
+        x ^= x >>> 15;
+      }
+      hex += ('00000000' + x.toString(16)).slice(-8);
+    }
+    return hex;
+  }
+
+  function toHex(buf){
+    var b = new Uint8Array(buf), s = '';
+    for(var i=0;i<b.length;i++){ s += ('0'+b[i].toString(16)).slice(-2); }
+    return s;
+  }
+
+  function compute(str){
+    /* canonicalise: trim + collapse whitespace, lowercase keys preserved as-is here for illustration */
+    var canon = str.replace(/\s+/g,' ').trim();
+    if(window.crypto && window.crypto.subtle && window.TextEncoder){
+      return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(canon))
+        .then(function(buf){ return toHex(buf); })
+        .catch(function(){ return fallbackHash(canon); });
+    }
+    return Promise.resolve(fallbackHash(canon));
+  }
+
+  function setStatus(text, cls){
+    status.className = 'status' + (cls ? ' ' + cls : '');
+    status.innerHTML = '<span class="tick"></span> ' + text;
+  }
+
+  function render(hash, opts){
+    opts = opts || {};
+    function paint(){
+      out.textContent = hash;
+      out.classList.remove('computing');
+    }
+    if(reduce){ paint(); }
+    else {
+      out.classList.add('computing');
+      out.textContent = hash;
+      setTimeout(function(){ out.classList.remove('computing'); }, 260);
+    }
+    if(opts.changed){ setStatus('input changed → hash recomputed', 'changed'); }
+    else if(opts.match){ setStatus('✓ matches previous run', 'match'); }
+    else { setStatus('hash computed', 'match'); }
+    lastHash = hash;
+  }
+
+  function run(opts){
+    compute(input.value).then(function(h){ render(h, opts); });
+  }
+
+  /* initial */
+  run({});
+
+  /* live recompute on edit */
+  input.addEventListener('input', function(){
+    clearTimeout(timer);
+    setStatus('computing…');
+    timer = setTimeout(function(){ run({changed:true}); }, 180);
+  });
+
+  /* run again proves determinism */
+  rerun.addEventListener('click', function(){
+    setStatus('computing…');
+    compute(input.value).then(function(h){
+      var matched = (h === lastHash);
+      render(h, matched ? {match:true} : {});
+    });
+  });
+})();
+</script>
+</body>
+</html>
